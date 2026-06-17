@@ -1,0 +1,11 @@
+<library path="onrobot_rg6_hardware">
+  <class
+    name="onrobot_rg6_hardware/Rg6SystemInterface"
+    type="onrobot_rg6_hardware::Rg6SystemInterface"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      OnRobot RG6 gripper hardware interface (ros2_control SystemInterface).
+      Communicates with the gripper over Modbus/TCP through the OnRobot Compute Box.
+    </description>
+  </class>
+</library>

@@ -1,0 +1,313 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    OnRobot RG6 gripper macro — full 4-bar linkage kinematic model.
+
+    Actuated joint : gripper_width_joint (prismatic, 0.010 – 0.160 m finger gap)
+    Kinematic chain: finger_joint (revolute) mimics gripper_width_joint so the
+                     4-bar linkage stays correct for visualisation and MoveIt.
+                     Inner/outer knuckle and inner finger joints mimic finger_joint.
+    TCP link       : ${prefix}tcp, fixed at 0.262 m above base_link.
+
+    Parameters:
+      prefix         – prefix for all link/joint names (default "")
+      ip             – Compute Box IP (default 192.168.1.1)
+      port           – Modbus port (default 502)
+      slave_id       – Modbus slave id (default 65)
+      target_force   – Default grip force in Newtons (default 40)
+      finger_width   – Finger thickness in metres; subtracted twice from the
+                       commanded gripper width before sending to hardware (default 0.008)
+  -->
+  <xacro:macro name="onrobot_rg6" params="
+      prefix:=''
+      ip:=192.168.1.1
+      port:=502
+      slave_id:=65
+      target_force:=40
+      finger_width:=0.008">
+
+    <!-- ── Links ─────────────────────────────────────────────────────────── -->
+    <link name="${prefix}base_link">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.7"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/base_link.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.8 0.8 0.8 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/base_link.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- Left finger chain -->
+    <link name="${prefix}left_outer_knuckle">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/outer_knuckle.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.8 0.8 0.8 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/outer_knuckle.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="${prefix}left_inner_knuckle">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/inner_knuckle.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.8 0.8 0.8 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/inner_knuckle.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="${prefix}left_inner_finger">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/inner_finger.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.1 0.1 0.1 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/inner_finger.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- Right finger chain -->
+    <link name="${prefix}right_outer_knuckle">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/outer_knuckle.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.8 0.8 0.8 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/outer_knuckle.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="${prefix}right_inner_knuckle">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/inner_knuckle.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.8 0.8 0.8 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/inner_knuckle.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="${prefix}right_inner_finger">
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="1.0E-03" ixy="1.0E-06" ixz="1.0E-06"
+                 iyy="1.0E-03" iyz="1.0E-06" izz="1.0E-03"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/visual/inner_finger.stl"/>
+        </geometry>
+        <material name=""><color rgba="0.1 0.1 0.1 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="file://$(find onrobot_rg6_hardware)/description/meshes/rg6/collision/inner_finger.stl"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- TCP frame at fingertip when fully closed -->
+    <link name="${prefix}tcp"/>
+
+    <!-- Virtual link for the prismatic width joint (no geometry) -->
+    <link name="${prefix}gripper_width_link"/>
+
+    <!-- ── Joints ────────────────────────────────────────────────────────── -->
+
+    <!--
+      Primary actuated joint: finger gap in metres.
+      ros2_control and the GripperActionController command this joint.
+      finger_joint mimics it so the 4-bar chain stays kinematically correct.
+
+      Mimic derivation (finger_joint revolute angle from inner gap w):
+        full_width = w + finger_width
+        angle = -8.37759 * full_width + 0.712095
+              = -8.37759 * w + (0.712095 - 8.37759 * finger_width)
+          w=0.002 m (finger_width=0.008) → angle = +0.628319 rad (closed)
+          w=0.152 m (finger_width=0.008) → angle = -0.628319 rad (open)
+    -->
+    <joint name="${prefix}gripper_width_joint" type="prismatic">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child  link="${prefix}gripper_width_link"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${max(0.0, 0.010 - finger_width)}" upper="${0.160 - finger_width}" velocity="1.0" effort="120"/>
+      <dynamics damping="0.1" friction="0.0"/>
+    </joint>
+
+    <!-- Revolute joint driven by gripper_width_joint (kinematic chain only) -->
+    <joint name="${prefix}finger_joint" type="revolute">
+      <origin xyz="0 -0.024112 0.136813" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child  link="${prefix}left_outer_knuckle"/>
+      <axis xyz="-1 0 0"/>
+      <limit lower="-0.628319" upper="0.628319" velocity="2.0" effort="1000"/>
+      <dynamics damping="1.5" friction="0.05"/>
+      <mimic joint="${prefix}gripper_width_joint" multiplier="-8.37759" offset="${0.712095 - 8.37759 * finger_width}"/>
+    </joint>
+
+    <joint name="${prefix}left_inner_knuckle_joint" type="revolute">
+      <origin xyz="0 -0.012720 0.159500" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child  link="${prefix}left_inner_knuckle"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.628319" upper="0.628319" velocity="2.0" effort="1000"/>
+      <dynamics damping="2.0" friction="0.1"/>
+      <mimic joint="${prefix}finger_joint" multiplier="-1" offset="0"/>
+    </joint>
+
+    <joint name="${prefix}left_inner_finger_joint" type="revolute">
+      <origin xyz="0 ${-(0.071447-0.024112)} ${0.201308-0.136813}" rpy="0 0 0"/>
+      <parent link="${prefix}left_outer_knuckle"/>
+      <child  link="${prefix}left_inner_finger"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.872665" upper="0.872665" velocity="2.0" effort="1000"/>
+      <dynamics damping="2.0" friction="0.1"/>
+      <mimic joint="${prefix}finger_joint" multiplier="1" offset="0"/>
+    </joint>
+
+    <joint name="${prefix}right_outer_knuckle_joint" type="revolute">
+      <origin xyz="0 0.024112 0.136813" rpy="0 0 ${pi}"/>
+      <parent link="${prefix}base_link"/>
+      <child  link="${prefix}right_outer_knuckle"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.628319" upper="0.628319" velocity="2.0" effort="1000"/>
+      <dynamics damping="2.0" friction="0.1"/>
+      <mimic joint="${prefix}finger_joint" multiplier="-1" offset="0"/>
+    </joint>
+
+    <joint name="${prefix}right_inner_knuckle_joint" type="revolute">
+      <origin xyz="0 0.012720 0.159500" rpy="0 0 ${pi}"/>
+      <parent link="${prefix}base_link"/>
+      <child  link="${prefix}right_inner_knuckle"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.628319" upper="0.628319" velocity="2.0" effort="1000"/>
+      <dynamics damping="2.0" friction="0.1"/>
+      <mimic joint="${prefix}finger_joint" multiplier="-1" offset="0"/>
+    </joint>
+
+    <joint name="${prefix}right_inner_finger_joint" type="revolute">
+      <origin xyz="0 ${-(0.071447-0.024112)} ${0.201308-0.136813}" rpy="0 0 0"/>
+      <parent link="${prefix}right_outer_knuckle"/>
+      <child  link="${prefix}right_inner_finger"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.872665" upper="0.872665" velocity="2.0" effort="1000"/>
+      <dynamics damping="2.0" friction="0.1"/>
+      <mimic joint="${prefix}finger_joint" multiplier="1" offset="0"/>
+    </joint>
+
+    <joint name="${prefix}tcp_joint" type="fixed">
+      <origin xyz="0 0 0.262" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child  link="${prefix}tcp"/>
+    </joint>
+
+    <!-- ── ros2_control block ─────────────────────────────────────────────── -->
+    <!--
+      The hardware plugin receives position commands on gripper_width_joint in
+      metres and reports back the current finger gap in metres.  Modbus
+      register conversion (0.1 mm units) is handled inside the hardware interface.
+    -->
+    <ros2_control name="${prefix}onrobot_rg6" type="system">
+      <hardware>
+        <plugin>onrobot_rg6_hardware/Rg6SystemInterface</plugin>
+        <param name="ip">${ip}</param>
+        <param name="port">${port}</param>
+        <param name="slave_id">${slave_id}</param>
+        <param name="target_force">${target_force}</param>
+        <param name="finger_width">${finger_width}</param>
+      </hardware>
+
+      <joint name="${prefix}gripper_width_joint">
+        <command_interface name="position">
+          <param name="min">${max(0.0, 0.010 - finger_width)}</param>
+          <param name="max">${0.160 - finger_width}</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${max(0.0, 0.010 - finger_width)}</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+
+    </ros2_control>
+
+  </xacro:macro>
+</robot>

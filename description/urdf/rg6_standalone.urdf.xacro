@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+  Standalone URDF for launching the OnRobot RG6 on its own (testing / bring-up).
+  Override ip, port, slave_id, target_force via xacro:arg or launch arguments.
+-->
+<robot name="onrobot_rg6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="ip"           default="192.168.1.1"/>
+  <xacro:arg name="port"         default="502"/>
+  <xacro:arg name="slave_id"     default="65"/>
+  <xacro:arg name="target_force" default="40"/>
+
+  <xacro:include filename="$(find onrobot_rg6_hardware)/description/urdf/rg6_macro.xacro"/>
+
+  <!-- Fixed world frame -->
+  <link name="world"/>
+  <joint name="world_to_rg6" type="fixed">
+    <parent link="world"/>
+    <child  link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:onrobot_rg6
+    prefix=""
+    ip="$(arg ip)"
+    port="$(arg port)"
+    slave_id="$(arg slave_id)"
+    target_force="$(arg target_force)"/>
+
+</robot>
