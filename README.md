@@ -2,6 +2,8 @@
 
 > **ROS 2 `ros2_control` hardware interface for the OnRobot RG6 gripper**
 
+<img width="800" height="450" alt="PXL_20260617_0951003192-ezgif com-optimize" src="https://github.com/user-attachments/assets/818205c4-dcdc-4468-aeef-a386318cd8cf" />
+
 Communicates with the RG6 gripper over **Modbus/TCP** through the OnRobot Compute Box, exposing the gripper as a standard `ros2_control` `SystemInterface` plugin. Compatible with `GripperActionController`, MoveIt 2, and any other `ros2_control`-based pipeline.
 
 | | |
