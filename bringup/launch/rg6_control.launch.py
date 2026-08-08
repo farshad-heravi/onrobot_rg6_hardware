@@ -1,8 +1,7 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, RegisterEventHandler
-from launch.event_handlers import OnProcessExit
+from launch.actions import DeclareLaunchArgument
 from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -14,7 +13,7 @@ def generate_launch_description():
 
     # ── Launch arguments ──────────────────────────────────────────────────
     ip_arg = DeclareLaunchArgument(
-        "ip", default_value="192.168.1.1",
+        "ip", default_value="192.168.1.103",
         description="IP address of the OnRobot Compute Box")
     port_arg = DeclareLaunchArgument(
         "port", default_value="502",
@@ -60,24 +59,17 @@ def generate_launch_description():
         output="screen",
     )
 
-    spawn_jsb = Node(
+    # Single spawner call loading both controllers (spawner loads controller
+    # names sequentially within one process): avoids RegisterEventHandler,
+    # whose on_exit-triggered action does not reliably inherit a wrapping
+    # GroupAction's PushRosNamespace/SetRemap (verified empirically — the
+    # deferred action is visited when the event later fires, after the
+    # enclosing group's scope has already been popped).
+    spawn_controllers = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
-    )
-
-    spawn_gripper = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["gripper_controller", "--controller-manager", "/controller_manager"],
-    )
-
-    # Spawn gripper controller only after joint_state_broadcaster is active
-    gripper_after_jsb = RegisterEventHandler(
-        event_handler=OnProcessExit(
-            target_action=spawn_jsb,
-            on_exit=[spawn_gripper],
-        )
+        arguments=["joint_state_broadcaster", "gripper_controller",
+                   "--controller-manager", "/controller_manager"],
     )
 
     return LaunchDescription([
@@ -87,6 +79,5 @@ def generate_launch_description():
         force_arg,
         robot_state_publisher,
         ros2_control_node,
-        spawn_jsb,
-        gripper_after_jsb,
+        spawn_controllers,
     ])
